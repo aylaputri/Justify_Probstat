@@ -52,6 +52,26 @@ th{color:#0101B7}
 .gs-poin li:before{content:counter(n);position:absolute;left:0;top:2px;width:26px;height:26px;border-radius:50%;background:#0101B7;color:#fff;text-align:center;line-height:26px;font-size:13px;font-weight:700}
 .gs-config .shiny-input-container{margin-bottom:6px}
 .gs-config label{font-size:13px}
+body,.bslib-page-sidebar{background:#E4EBFA!important}
+.card{border:1px solid #AEBBE3!important;box-shadow:0 3px 10px rgba(1,1,183,.15)!important}
+.card-header{color:#0101B7!important;border-bottom:1px solid #D5E1FF!important}
+.bslib-sidebar-layout>.sidebar{border-right:2px solid #AEBBE3!important}
+.bslib-value-box{border:1px solid #AEBBE3!important}
+.table thead th{background:#0101B7!important;color:#fff!important}
+.table tbody tr:nth-child(even){background:#EEF3FF!important}
+.gs-config{background:#D5E1FF!important;border:1px solid #9FB3F0}
+.gs-tip{background:#FFE7A0!important;border:1px solid #E2B93B}
+.gs-menu a{color:#0B0B2E}.gs-menu a.active{color:#fff}
+.gs-head p{color:#2B2B55!important}
+.gs-callout{border-left:8px solid #F2B705!important}
+.gs-ket{background:#EAF2FF;border-left:4px solid #0101B7;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;color:#0B0B2E}
+.gs-flow{display:flex;flex-wrap:wrap;gap:24px}
+.gs-step{flex:1 1 130px;position:relative;background:#fff;border:2px solid #0101B7;border-radius:14px;padding:12px;text-decoration:none;color:#0B0B2E;cursor:pointer;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.gs-step:hover{background:#EEF3FF}
+.gs-step:not(:last-child)::after{content:'\\2192';position:absolute;right:-20px;top:50%;transform:translateY(-50%);color:#0101B7;font-weight:700;font-size:20px}
+.gs-no{display:inline-block;width:26px;height:26px;border-radius:50%;background:#0101B7;color:#fff;text-align:center;line-height:26px;font-weight:700}
+.gs-footer{background:#0101B7;color:#fff;border-radius:16px;padding:18px 22px;margin:24px 0 8px;font-size:13.5px;line-height:1.7}
+.gs-footer b{font-family:Lexend,sans-serif;font-size:15px}
 .gs-menu a{padding:8px 14px}
 .gs-brand{margin-bottom:10px}
 "
@@ -62,6 +82,22 @@ Shiny.setInputValue('halaman_pilih',p,{priority:'event'});});"
 
 logo <- HTML('<svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="none" stroke="#0101B7" stroke-width="3"/><rect x="9" y="19" width="4" height="7" rx="1" fill="#8DCCF1"/><rect x="15" y="14" width="4" height="12" rx="1" fill="#0101B7"/><rect x="21" y="9" width="4" height="17" rx="1" fill="#FFD166"/></svg>')
 
+ket <- function(...) div(class = "gs-ket", ...)
+template_df <- data.frame(
+  tanggal  = c("2025-01-01", "2025-01-02", "2025-01-03", "2025-01-04", "2025-01-05", "2025-01-06"),
+  kelompok = c("A", "A", "A", "B", "B", "B"),
+  kategori = c("Cerah", "Berawan", "Hujan", "Cerah", "Berawan", "Hujan"),
+  nilai    = c(410, 385, 250, 470, 430, 300))
+langkah <- list(
+  c("1", "Pilih data", "Data contoh atau unggah CSV sendiri", "ringkasan"),
+  c("2", "Pilih variabel", "Variabel angka dan kelompok di panel kiri", "ringkasan"),
+  c("3", "Cek data", "Lihat isi dan kualitas data", "ringkasan"),
+  c("4", "Deskriptif", "Rata-rata, sebaran, grafik", "deskriptif"),
+  c("5", "Peluang", "Bentuk sebaran dan peluang kejadian", "probabilitas"),
+  c("6", "Estimasi", "Rentang rata-rata sebenarnya", "estimasi"),
+  c("7", "Uji hipotesis", "Bandingkan dua kelompok", "uji"))
+alur <- div(class = "gs-flow", lapply(langkah, function(z)
+  tags$a(class = "gs-step", `data-page` = z[4], span(class = "gs-no", z[1]), strong(z[2]), span(z[3]))))
 kepala <- function(judul, sub) div(class = "gs-head", h1(judul), p(sub))
 lanjut <- function(teks, hal) p(tags$a(class = "gs-btn", `data-page` = hal, teks))
 menu_item <- function(teks, hal, aktif = FALSE)
@@ -74,7 +110,8 @@ ui <- page_sidebar(
     width = 290,
     div(class = "gs-brand", logo, div(tags$b("GowesStat"), tags$small("Statistika Interaktif"))),
     div(class = "gs-menu",
-        menu_item("Ringkasan Dataset", "ringkasan", TRUE),
+        menu_item("Beranda", "beranda", TRUE),
+        menu_item("Ringkasan Dataset", "ringkasan"),
         menu_item("Statistik Deskriptif", "deskriptif"),
         menu_item("Probabilitas & Distribusi", "probabilitas"),
         menu_item("Estimasi Parameter", "estimasi"),
@@ -84,7 +121,8 @@ ui <- page_sidebar(
         radioButtons("sumber", NULL,
                      c("Data contoh (Bike Sharing)" = "contoh", "Unggah CSV saya" = "unggah")),
         conditionalPanel("input.sumber == 'unggah'",
-                         fileInput("berkas", "Pilih file CSV", accept = ".csv")),
+                         fileInput("berkas", "Pilih file CSV", accept = ".csv"),
+                         downloadButton("unduh_template", "Unduh template CSV", class = "btn-sm btn-outline-primary w-100")),
         selectInput("var_y", "Variabel numerik (dianalisis)", choices = NULL),
         selectInput("var_g", "Variabel kelompok (2 kategori)", choices = NULL)),
     div(class = "gs-tip", strong("Tips belajar"), br(),
@@ -93,40 +131,64 @@ ui <- page_sidebar(
   navset_hidden(
     id = "halaman",
     
+    nav_panel_hidden("beranda",
+                     kepala("Selamat datang di GowesStat", "Aplikasi interaktif untuk menganalisis data dengan statistika, lengkap dengan penjelasan cara membaca hasilnya."),
+                     card(card_header("Apa itu GowesStat?"),
+                          p("GowesStat membantu menjawab pertanyaan seperti: rata-ratanya berapa? apakah dua kelompok berbeda? berapa peluang suatu kejadian? Cukup pilih data dan variabel, lalu aplikasi menghitung dan menjelaskan hasilnya dengan bahasa sederhana."),
+                          p("Data contoh bawaan adalah Bike Sharing (penyewaan sepeda harian 2011-2012). Kamu juga bisa mengunggah data sendiri.")),
+                     card(card_header("Alur pemakaian"),
+                          ket("Ikuti langkah dari kiri ke kanan. Klik kotak langkah untuk langsung menuju halamannya."),
+                          alur),
+                     layout_columns(fill = FALSE,
+                                    card(card_header("Pakai data sendiri"),
+                                         ket("Unduh template, isi dengan datamu, lalu unggah lewat panel kiri (pilih Unggah CSV saya)."),
+                                         p(downloadButton("unduh_template2", "Unduh template CSV")),
+                                         tags$ul(
+                                           tags$li("Satu baris = satu pengamatan (misalnya satu hari)."),
+                                           tags$li("Kolom nilai: angka yang dianalisis. Boleh ada beberapa kolom angka."),
+                                           tags$li("Kolom kelompok: tepat 2 kategori, untuk uji hipotesis."),
+                                           tags$li("Kolom kategori: 2 sampai 6 kategori, untuk peluang bersyarat (opsional)."),
+                                           tags$li("Simpan sebagai CSV (pemisah koma atau titik koma), hindari sel kosong."))),
+                                    card(card_header("Mulai dan bantuan"),
+                                         ket("Coba dulu dengan data contoh, atau baca manual book untuk panduan lengkap."),
+                                         p(tags$a(class = "gs-btn", `data-page` = "ringkasan", "Mulai dengan data contoh")),
+                                         p(tags$a(class = "gs-btn", href = "manual_book.pdf", target = "_blank", "Buka manual book")))
+                     )),
+    
     nav_panel_hidden("ringkasan",
                      kepala("Ringkasan Dataset", "Gambaran awal struktur data yang dianalisis."),
                      uiOutput("kotak"),
-                     card(card_header("Cuplikan data"),
+                     card(card_header("Cuplikan data"), ket("Isi data (baris pertama). Gunanya memastikan data terbaca dengan benar. Tiap baris adalah satu pengamatan, tiap kolom satu keterangan."),
                           div(style = "overflow-x:auto;", tableOutput("tabel_awal"))),
-                     card(card_header("Pemeriksaan variabel"), tableOutput("tabel_variabel")),
+                     card(card_header("Pemeriksaan variabel"), ket("Untuk mengecek kualitas data. Tipe_di_R = jenis data, Nilai_unik = banyak nilai yang berbeda, Kosong = jumlah data hilang (idealnya 0)."), tableOutput("tabel_variabel")),
                      lanjut("Mulai analisis deskriptif", "deskriptif")),
     
     nav_panel_hidden("deskriptif",
                      kepala("Statistik Deskriptif", "Ukuran pemusatan dan penyebaran data, secara keseluruhan dan per kelompok."),
                      uiOutput("kpi_desk"),
                      layout_columns(fill = FALSE,
-                                    card(card_header("Seluruh data"), tableOutput("tabel_desk")),
-                                    card(card_header("Per kelompok"), tableOutput("tabel_desk_grup"))),
+                                    card(card_header("Seluruh data"), ket("Ringkasan angka variabel terpilih. Mean = rata-rata, Median = nilai tengah, SD dan Varians = seberapa menyebar data, Min/Maks = nilai terkecil/terbesar. Jika Mean dan Median berdekatan, data kira-kira simetris."), tableOutput("tabel_desk")),
+                                    card(card_header("Per kelompok"), ket("Ringkasan yang sama, dipisah per kelompok agar bisa dibandingkan. Bandingkan Mean dan SD antarbaris."), tableOutput("tabel_desk_grup"))),
                      layout_columns(fill = FALSE,
-                                    card(card_header("Histogram"), plotOutput("hist_y")),
-                                    card(card_header("Boxplot per kelompok"), plotOutput("box_y"))),
-                     card(class = "gs-callout", card_header("Interpretasi"), uiOutput("interpretasi_desk")),
+                                    card(card_header("Histogram"), ket("Menunjukkan bentuk sebaran data. Tiap batang = banyak data pada rentang nilai itu. Batang tinggi berarti nilai di rentang itu sering muncul."), plotOutput("hist_y")),
+                                    card(card_header("Boxplot per kelompok"), ket("Membandingkan kelompok. Kotak = separuh data di tengah, garis tebal = median, garis ke atas dan bawah = jangkauan data biasa, titik = pencilan. Kotak yang banyak bertumpuk berarti kelompok mirip."), plotOutput("box_y"))),
+                     card(class = "gs-callout", card_header("Interpretasi"), ket("Kesimpulan otomatis dalam bahasa sederhana berdasarkan angka di atas."), uiOutput("interpretasi_desk")),
                      lanjut("Lanjut ke Probabilitas & Distribusi", "probabilitas")),
     
     nav_panel_hidden("probabilitas",
                      kepala("Probabilitas & Distribusi", "Seberapa cocok data dengan distribusi normal, dan peluang kejadian tertentu."),
                      uiOutput("kpi_prob"),
                      layout_columns(fill = FALSE,
-                                    card(card_header("Histogram + kurva normal"), plotOutput("hist_norm")),
-                                    card(card_header("Q-Q plot normal"), plotOutput("qq_y"))),
-                     card(card_header("Ukuran bentuk sebaran"), tableOutput("tabel_normal")),
-                     card(card_header("Hitung peluang"),
+                                    card(card_header("Histogram + kurva normal"), ket("Memeriksa apakah data mirip lonceng (distribusi normal). Batang = data, garis = lonceng ideal. Makin pas, makin mendekati normal."), plotOutput("hist_norm")),
+                                    card(card_header("Q-Q plot normal"), ket("Alat cek normalitas. Titik menempel di garis berarti mendekati normal. Titik menyimpang, terutama di kedua ujung, berarti tidak normal."), plotOutput("qq_y"))),
+                     card(card_header("Ukuran bentuk sebaran"), ket("Skewness: 0 = simetris, positif = miring ke kanan, negatif = miring ke kiri. Kurtosis: 0 = setebal normal, negatif = lebih datar. Shapiro-Wilk: p kurang dari 0,05 berarti data tidak normal (sangat sensitif pada data banyak)."), tableOutput("tabel_normal")),
+                     card(card_header("Hitung peluang"), ket("Menghitung peluang nilai melewati ambang. Empiris = proporsi dari data asli, Model normal = perkiraan dengan kurva lonceng. Pilih ambang dan arahnya."),
                           layout_columns(fill = FALSE,
                                          numericInput("ambang", "Ambang (x)", value = 0),
                                          selectInput("arah", "Peluang", c("lebih dari ambang" = "lebih",
                                                                           "kurang dari ambang" = "kurang"))),
                           tableOutput("tabel_peluang"), uiOutput("interpretasi_peluang")),
-                     card(card_header("Peluang hari ramai menurut kategori"),
+                     card(card_header("Peluang hari ramai menurut kategori"), ket("Peluang nilai melewati ambang di tiap kategori (misalnya per cuaca). Peluang = jumlah Ramai dibagi n. Kategori dengan n kecil menghasilkan angka yang kurang stabil."),
                           p("Hari ramai = nilai variabel numerik lebih dari ambang di atas."),
                           selectInput("var_k", "Kategori pembanding", choices = NULL),
                           tableOutput("tabel_bersyarat"), uiOutput("interpretasi_bersyarat")),
@@ -135,28 +197,32 @@ ui <- page_sidebar(
     nav_panel_hidden("estimasi",
                      kepala("Estimasi Parameter", "Memperkirakan rata-rata populasi dengan interval kepercayaan."),
                      uiOutput("kpi_est"),
-                     card(card_header("Interval kepercayaan rata-rata"),
+                     card(card_header("Interval kepercayaan rata-rata"), ket("Memperkirakan rata-rata sebenarnya (populasi). Estimasi titik = satu tebakan, batas bawah dan atas = rentang yang diyakini memuat rata-rata sebenarnya. Makin tinggi tingkat kepercayaan, makin lebar rentangnya."),
                           selectInput("cl", "Tingkat kepercayaan",
                                       c("90%" = 0.90, "95%" = 0.95, "99%" = 0.99), selected = 0.95),
                           tableOutput("tabel_ci"),
                           p(em("Catatan: interval ini mengasumsikan pengamatan saling bebas. Data harian berurutan biasanya saling berkaitan, sehingga interval cenderung lebih sempit dari yang seharusnya."))),
-                     card(card_header("Perbandingan lebar interval (90%, 95%, 99%)"), plotOutput("plot_ci", height = "220px")),
-                     card(class = "gs-callout", card_header("Interpretasi"), uiOutput("interpretasi_ci")),
+                     card(card_header("Perbandingan lebar interval (90%, 95%, 99%)"), ket("Tiap batang adalah satu tingkat kepercayaan, garis putus = rata-rata sampel. Batang lebih panjang berarti lebih yakin tetapi kurang tepat."), plotOutput("plot_ci", height = "220px")),
+                     card(class = "gs-callout", card_header("Interpretasi"), ket("Kesimpulan otomatis dalam bahasa sederhana berdasarkan angka di atas."), uiOutput("interpretasi_ci")),
                      lanjut("Lanjut ke Uji Hipotesis", "uji")),
     
     nav_panel_hidden("uji",
                      kepala("Uji Hipotesis", "Apakah rata-rata dua kelompok berbeda secara nyata?"),
                      uiOutput("kpi_uji"),
-                     card(card_header("Rumusan hipotesis"), uiOutput("rumusan_h"),
+                     card(card_header("Rumusan hipotesis"), ket("H0 = anggapan awal bahwa tidak ada perbedaan. H1 = ada perbedaan. Alpha = batas risiko salah menolak H0 (umumnya 0,05)."), uiOutput("rumusan_h"),
                           selectInput("alpha", "Taraf signifikansi (\u03b1)",
                                       c("0.01", "0.05", "0.10"), selected = "0.05")),
-                     card(card_header("Langkah 1: periksa asumsi"),
+                     card(card_header("Langkah 1: periksa asumsi"), ket("Memeriksa syarat uji. Shapiro_p = kenormalan tiap kelompok. Brown-Forsythe p kurang dari alpha berarti varians kedua kelompok berbeda. Titik Q-Q dekat garis berarti mendekati normal."),
                           tableOutput("tabel_asumsi"), tableOutput("tabel_varians"),
                           plotOutput("qq_grup", height = "300px"), uiOutput("kesimpulan_asumsi")),
-                     card(class = "gs-callout", card_header("Langkah 2: uji dan keputusan"),
+                     card(class = "gs-callout", card_header("Langkah 2: uji dan keputusan"), ket("Hasil uji. p-value kurang dari alpha berarti H0 ditolak (ada beda nyata), selain itu belum cukup bukti. Selang yang memuat 0 berarti belum nyata. Cohen's d: sekitar 0,2 kecil, 0,5 sedang, 0,8 besar."),
                           p("Uji utama: Welch t-test, karena tidak mengasumsikan varians kedua kelompok sama dan aman untuk kelompok berukuran berbeda. Mann-Whitney U dipakai sebagai pembanding."),
                           tableOutput("tabel_uji"), uiOutput("keputusan_uji")))
-  )
+  ),
+  tags$footer(class = "gs-footer",
+              tags$b("Kelompok Justify"), " | Rekayasa Perangkat Lunak | Universitas Pendidikan Indonesia", br(),
+              "Anggota: Karina Fauzia Setiadi, Nabila Ayla Putri, Rifdah Mahirah", br(),
+              "Dosen Pembimbing: Muh. Asriadi AM, S.Pd., M.Pd.")
 )
 
 # ---- Logika ----
@@ -244,14 +310,14 @@ server <- function(input, output, session) {
   
   output$hist_y <- renderPlot({
     d <- data_aktif(); req(input$var_y)
-    hist(d[[input$var_y]], col = "#8DCCF1", border = "white",
+    hist(d[[input$var_y]], col = "#3F9BD8", border = "white",
          main = NULL, xlab = input$var_y, ylab = "Frekuensi")
   })
   
   output$box_y <- renderPlot({
     d <- data_aktif(); req(input$var_y, input$var_g)
     boxplot(d[[input$var_y]] ~ factor(d[[input$var_g]]),
-            col = "#8DCCF1", xlab = input$var_g, ylab = input$var_y)
+            col = "#3F9BD8", xlab = input$var_g, ylab = input$var_y)
   })
   
   output$interpretasi_desk <- renderUI({
@@ -286,7 +352,7 @@ server <- function(input, output, session) {
   output$hist_norm <- renderPlot({
     d <- data_aktif(); req(input$var_y)
     x <- na.omit(d[[input$var_y]]); m <- mean(x); s <- sd(x)
-    hist(x, freq = FALSE, col = "#8DCCF1", border = "white",
+    hist(x, freq = FALSE, col = "#3F9BD8", border = "white",
          main = NULL, xlab = input$var_y, ylab = "Kepadatan")
     curve(dnorm(x, m, s), add = TRUE, lwd = 2, col = "#0101B7")
   })
@@ -559,10 +625,17 @@ server <- function(input, output, session) {
     plot(NA, xlim = range(lo, hi), ylim = c(0.5, 3.5), yaxt = "n", ylab = "",
          xlab = input$var_y, bty = "n")
     axis(2, at = 1:3, labels = c("90%", "95%", "99%"), las = 1, tick = FALSE)
-    segments(lo, 1:3, hi, 1:3, lwd = 10, col = c("#8DCCF1", "#0101B7", "#FFDF9B"), lend = 1)
+    segments(lo, 1:3, hi, 1:3, lwd = 10, col = c("#3F9BD8", "#0101B7", "#F2B705"), lend = 1)
     abline(v = m, lty = 2, col = "#454555")
     points(rep(m, 3), 1:3, pch = 21, bg = "white", cex = 1.5)
   })
+  
+  # ===== Unduh template =====
+  tpl <- downloadHandler(
+    filename = function() "template_data_gowesstat.csv",
+    content  = function(file) write.csv(template_df, file, row.names = FALSE))
+  output$unduh_template  <- tpl
+  output$unduh_template2 <- tpl
 }
 
 shinyApp(ui, server)
