@@ -3,13 +3,51 @@ library(bslib)
 
 # ---- Data contoh (Bike Sharing UCI) ----
 contoh <- read.csv("data/day.csv")
-contoh$season  <- NULL   # tidak dipakai (konteks Indonesia)
-contoh$instant <- NULL   # hanya nomor urut
-contoh$hari   <- factor(contoh$workingday, levels = c(1, 0),
-                        labels = c("Hari kerja", "Non-hari kerja"))
-contoh$cuaca  <- factor(contoh$weathersit, levels = 1:3,
-                        labels = c("Cerah", "Berkabut/Berawan", "Hujan/Salju ringan"))
-contoh$suhu_c <- contoh$temp * 41   # kembalikan ke Celsius
+contoh <- data.frame(
+  tanggal           = contoh$dteday,
+  tahun             = factor(contoh$yr, levels = 0:1, labels = c("2011", "2012")),
+  bulan             = contoh$mnth,
+  libur_nasional    = factor(contoh$holiday, levels = 0:1,
+                             labels = c("Bukan libur nasional", "Libur nasional")),
+  nama_hari         = factor(contoh$weekday, levels = 0:6,
+                             labels = c("Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu")),
+  hari              = factor(contoh$workingday, levels = c(1, 0),
+                             labels = c("Hari kerja", "Non-hari kerja")),
+  cuaca             = factor(contoh$weathersit, levels = 1:3,
+                             labels = c("Cerah", "Berkabut/Berawan", "Hujan/Salju ringan")),
+  suhu_celsius      = contoh$temp * 41,
+  suhu_terasa_c     = contoh$atemp * 50,
+  kelembapan_persen = contoh$hum * 100,
+  kecepatan_angin   = contoh$windspeed * 67,
+  sewa_nonanggota   = contoh$casual,
+  sewa_anggota      = contoh$registered,
+  total_sewa        = contoh$cnt)
+
+# arti setiap kolom data contoh (tampil di halaman Ringkasan)
+kamus <- c(
+  tanggal = "Tanggal pengamatan",
+  tahun = "Tahun (2011 atau 2012)",
+  bulan = "Bulan (1 sampai 12)",
+  libur_nasional = "Apakah hari itu libur nasional",
+  nama_hari = "Nama hari dalam seminggu",
+  hari = "Hari kerja, atau non-hari kerja (akhir pekan dan libur)",
+  cuaca = "Kondisi cuaca: cerah, berkabut/berawan, atau hujan/salju ringan",
+  suhu_celsius = "Suhu udara (derajat Celsius)",
+  suhu_terasa_c = "Suhu yang dirasakan (derajat Celsius)",
+  kelembapan_persen = "Kelembapan udara (persen)",
+  kecepatan_angin = "Kecepatan angin (skala asli dataset)",
+  sewa_nonanggota = "Jumlah sewa oleh pengguna biasa (tidak terdaftar)",
+  sewa_anggota = "Jumlah sewa oleh anggota terdaftar",
+  total_sewa = "Total sepeda yang disewa per hari (anggota + non-anggota)")
+
+# nama pilihan yang ramah di menu
+label_ramah <- c(
+  total_sewa = "Total sewa per hari", sewa_anggota = "Sewa oleh anggota",
+  sewa_nonanggota = "Sewa oleh non-anggota", suhu_celsius = "Suhu (derajat Celsius)",
+  kelembapan_persen = "Kelembapan (persen)", kecepatan_angin = "Kecepatan angin",
+  hari = "Hari kerja vs non-hari kerja", tahun = "Tahun",
+  libur_nasional = "Libur nasional", cuaca = "Kondisi cuaca")
+pilihan <- function(v) { l <- unname(label_ramah[v]); stats::setNames(v, ifelse(is.na(l), v, l)) }
 
 # format p-value
 fmt_p <- function(p) ifelse(p < .001, "< 0.001", sprintf("%.3f", p))
@@ -244,15 +282,15 @@ server <- function(input, output, session) {
     d   <- data_aktif()
     num <- names(d)[sapply(d, is.numeric)]
     if (input$sumber == "contoh") {
-      num <- intersect(c("cnt", "casual", "registered", "suhu_c", "hum", "windspeed"), num)
+      num <- intersect(c("total_sewa", "sewa_anggota", "sewa_nonanggota", "suhu_celsius", "kelembapan_persen", "kecepatan_angin"), num)
     }
     kel <- names(d)[sapply(d, function(k) length(unique(na.omit(k))) == 2)]
     kat <- names(d)[sapply(d, function(k) length(unique(na.omit(k))) %in% 2:6)]
-    updateSelectInput(session, "var_y", choices = num,
-                      selected = if ("cnt" %in% num) "cnt" else head(num, 1))
-    updateSelectInput(session, "var_g", choices = kel,
+    updateSelectInput(session, "var_y", choices = pilihan(num),
+                      selected = if ("total_sewa" %in% num) "total_sewa" else head(num, 1))
+    updateSelectInput(session, "var_g", choices = pilihan(kel),
                       selected = if ("hari" %in% kel) "hari" else head(kel, 1))
-    updateSelectInput(session, "var_k", choices = kat,
+    updateSelectInput(session, "var_k", choices = pilihan(kat),
                       selected = if ("cuaca" %in% kat) "cuaca" else head(kat, 1))
   })
   
@@ -270,18 +308,20 @@ server <- function(input, output, session) {
   
   output$tabel_awal <- renderTable({
     d <- data_aktif()
-    if (all(c("dteday", "cuaca", "hari", "suhu_c", "cnt") %in% names(d))) {
-      d <- data.frame(Tanggal = d$dteday, Cuaca = d$cuaca, Hari = d$hari,
-                      Suhu_C = formatC(d$suhu_c, format = "f", digits = 1, decimal.mark = ","),
-                      Sewa = fmt_num(d$cnt))
+    if (all(c("tanggal", "cuaca", "hari", "suhu_celsius", "total_sewa") %in% names(d))) {
+      d <- data.frame(Tanggal = d$tanggal, Cuaca = d$cuaca, Hari = d$hari,
+                      Suhu_C = formatC(d$suhu_celsius, format = "f", digits = 1, decimal.mark = ","),
+                      Sewa = fmt_num(d$total_sewa))
     }
     head(d, 8)
   })
   
   output$tabel_variabel <- renderTable({
     d <- data_aktif()
+    arti <- unname(kamus[names(d)]); arti[is.na(arti)] <- ""
     data.frame(
       Variabel   = names(d),
+      Arti       = arti,
       Tipe_di_R  = sapply(d, function(k) class(k)[1]),
       Nilai_unik = sapply(d, function(k) length(unique(k))),
       Kosong     = sapply(d, function(k) sum(is.na(k))),
