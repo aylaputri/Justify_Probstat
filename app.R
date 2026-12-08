@@ -260,7 +260,7 @@ ui <- page_sidebar(
   tags$footer(class = "gs-footer",
               tags$b("Kelompok Justify"), " | Rekayasa Perangkat Lunak | Universitas Pendidikan Indonesia", br(),
               "Anggota: Karina Fauzia Setiadi, Nabila Ayla Putri, Rifdah Mahirah", br(),
-              "Dosen Pembimbing: Muh. Asriadi AM, S.Pd., M.Pd.")
+              "Dosen Pembimbing: Dr. Muh. Asriadi AM, M.Pd.")
 )
 
 # ---- Logika ----
